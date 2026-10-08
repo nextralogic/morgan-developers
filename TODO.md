@@ -4,6 +4,9 @@ Open items from the code audit on 2026-10-03 and the security review on 2026-10-
 
 ## In progress
 
+- [ ] **Netlify deploys are paused until 1 November 2026.** The free plan gives 300 credits a month and each production deploy costs 15, so 20 deploys a month. October's were used up on 2026-10-08. The site stays online on separate operational credits (29.6 of 30 left that day; traffic had used under 3 all month). Until then no site change goes live, including the enforced CSP and the Turnstile site key. Supabase changes (migrations, edge functions, secrets) are unaffected.
+  - Since 2026-10-08, `netlify.toml` skips the build when a push changes only docs, the TODO or `supabase/`. Still batch site changes into as few pushes as possible.
+  - In November, push once and check that the deploy publishes.
 - [ ] **Email an alert for every new lead.** `supabase/functions/submit-lead` only logs each enquiry until Resend is set up, so new leads appear only in the admin dashboard. Decided 2026-10-07: send the alerts through Resend's free plan. Waiting on the Resend account. Then set the `RESEND_API_KEY`, `FROM_EMAIL` and `ADMIN_EMAIL` secrets; as of 2026-10-08 none of them is set.
 
 ## Housekeeping
@@ -19,7 +22,7 @@ Open items from the code audit on 2026-10-03 and the security review on 2026-10-
   3. ~~`supabase db push` (`20261008150000_leads_only_through_submit_lead.sql`), then `npm run db:snapshot`.~~ Done 2026-10-08. A direct insert with the public key is now refused.
   4. ~~`supabase functions delete lead-notification`.~~ Done 2026-10-08.
   5. In Cloudflare, add a Turnstile widget for `morgandevelopers.com`. Set `VITE_TURNSTILE_SITE_KEY` in Netlify's environment and redeploy.
-  6. Only then set the secret: `supabase secrets set TURNSTILE_SECRET_KEY=...`. Once it's set, enquiries without a valid token are refused.
+  6. Only then set the secret: `supabase secrets set TURNSTILE_SECRET_KEY=...`. Once it's set, enquiries without a valid token are refused. Don't set it while Netlify deploys are paused: without the site key deployed, the form sends no token and every enquiry would be refused.
   7. ~~Add Cloudflare Turnstile to the privacy policy (`src/lib/privacy-policy.ts`).~~ Done 2026-10-08, along with Resend.
 - [ ] **Send one test lead after Resend is set up** and confirm exactly one email arrives.
 - [ ] **Review the Supabase Auth settings** (dashboard → Authentication). The CLI can't read them, so they weren't part of the review.
@@ -38,7 +41,7 @@ Open items from the code audit on 2026-10-03 and the security review on 2026-10-
   2. ~~Push the site (the uploader now always makes file names the database accepts; the listing form gets length limits).~~ Done 2026-10-08, confirmed live.
   3. ~~`supabase functions delete sitemap`.~~ Done 2026-10-08. The old endpoint returns 404; `/sitemap.xml` on Netlify still lists every live listing.
 - [x] **Roll out the photo visibility fix:** `supabase db push` (`20261008170000_hide_unpublished_listing_photos.sql`), then `npm run db:snapshot`. Done 2026-10-08. Checked live: a visitor's bucket listing is empty, only live listings' photo rows are readable, and photo links still load.
-- [x] **Turn on the Content-Security-Policy.** Enforced since 2026-10-08, after a report-only pass with no violations: ten public and account pages, the four admin tabs, My Properties, and uploading, saving and deleting a test draft. If the Supabase project moves, update its host in `netlify.toml` too.
+- [ ] **Turn on the Content-Security-Policy.** Enforced in `netlify.toml` (`2251f56`) after a report-only pass with no violations: ten public and account pages, the four admin tabs, My Properties, and uploading, saving and deleting a test draft. Netlify skipped that deploy (see "Netlify deploys are paused"), so the live site still sends the report-only version. Confirm the enforced header after the first deploy in November. If the Supabase project moves, update its host in `netlify.toml` too.
 - [ ] **Delete the two old Supabase projects; both are still online.** Their public keys are in this public repo's history, and they still have the rules from before the 2026-10-08 fixes. No personal data is readable without signing in, and neither can send email.
   - Sydney (`ihvhkdfeicfemjurtham`, in this account): see Housekeeping. It holds a copy of the leads, so consider deleting it before 2026-10-17.
   - `xmcuearcjhezwdhizfys`: not in this Supabase account (likely the original Lovable project). Delete it wherever it lives.

@@ -1,6 +1,9 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # Each production deploy costs 15 of the free plan's 300 monthly credits, so skip the
+  # build when a push changes nothing the site is built from (only docs, TODO or supabase/).
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- src public netlify netlify.toml index.html .env package.json package-lock.json deno.lock vite.config.ts tailwind.config.ts postcss.config.js tsconfig.json tsconfig.app.json tsconfig.node.json components.json"
 
 # No other site may show these pages in a frame, so a signed-in admin can't be
 # tricked into clicking buttons on a hidden copy of the dashboard.
