@@ -42,6 +42,31 @@ async function passesTurnstile(token: unknown): Promise<boolean> {
 type Supabase = ReturnType<typeof createClient>;
 type PropertyRef = { title: string; property_public_id: number } | null;
 
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+/**
+ * Caps on how fast enquiries arrive, so a script can't fill the database or the
+ * admin's inbox. Real traffic is a few a day. A count that fails lets the
+ * enquiry through, so a database hiccup never loses a real one.
+ */
+const LEAD_LIMITS = { perEmailPerDay: 3, perHour: 20, perDay: 100 };
+
+async function tooManyLeads(supabase: Supabase, email: string): Promise<boolean> {
+  const count = async (windowMs: number, sameEmail = false) => {
+    let query = supabase
+      .from("leads")
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", new Date(Date.now() - windowMs).toISOString());
+    if (sameEmail) query = query.ilike("email", email.replace(/[\\%_]/g, "\\$&"));
+    const { count, error } = await query;
+    if (error) console.error("Lead limit check failed:", error);
+    return count ?? 0;
+  };
+  const [lastHour, lastDay, sameEmail] = await Promise.all([count(HOUR_MS), count(DAY_MS), count(DAY_MS, true)]);
+  return lastHour >= LEAD_LIMITS.perHour || lastDay >= LEAD_LIMITS.perDay || sameEmail >= LEAD_LIMITS.perEmailPerDay;
+}
+
 /**
  * Emails the admin through Resend when the RESEND_API_KEY, FROM_EMAIL and
  * ADMIN_EMAIL secrets are set; otherwise the lead is only logged. The lead is
@@ -97,6 +122,10 @@ serve(async (req) => {
     if (!(await passesTurnstile(body.turnstile_token))) return json({ error: "Verification failed" }, 403);
 
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    if (await tooManyLeads(supabase, lead.email!)) {
+      return json({ error: "Too many enquiries. Please try again later." }, 429);
+    }
+
     const { data: saved, error: insertErr } = await supabase
       .from("leads")
       .insert({ ...lead, source: "website" })

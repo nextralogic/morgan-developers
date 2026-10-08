@@ -149,6 +149,6 @@ Non-staff users can have at most 50 drafts and 100 photo rows per listing, and t
 
 | Function | Purpose | Secrets Used |
 |---|---|---|
-| `submit-lead` | Checks the enquiry form's Turnstile token, saves the lead and emails the admin. The only way a lead reaches the table. | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `FROM_EMAIL`, `ADMIN_EMAIL` |
+| `submit-lead` | Checks the enquiry form's Turnstile token, saves the lead and emails the admin. The only way a lead reaches the table. Accepts at most 3 enquiries per email address per day, and 20 an hour and 100 a day in total (HTTP 429 beyond that). | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `FROM_EMAIL`, `ADMIN_EMAIL` |
 
 It is in `supabase/functions/` and deployable via `supabase functions deploy submit-lead`. The sitemap is served by Netlify (`netlify/edge-functions/sitemap.ts`), not by Supabase.
