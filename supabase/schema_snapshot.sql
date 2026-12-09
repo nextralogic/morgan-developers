@@ -655,7 +655,7 @@ CREATE POLICY "Photos are visible with their listing" ON "public"."property_imag
 
 CREATE POLICY "Property amenities are publicly readable" ON "public"."property_amenities" FOR SELECT USING (true);
 
-CREATE POLICY "Public can view published properties" ON "public"."properties" FOR SELECT USING ((("status" = 'published'::"public"."property_status") AND ("is_deleted" = false)));
+CREATE POLICY "Public can view published and sold properties" ON "public"."properties" FOR SELECT USING ((("status" = ANY (ARRAY['published'::"public"."property_status", 'sold'::"public"."property_status"])) AND ("is_deleted" = false)));
 
 CREATE POLICY "Staff can insert audit logs" ON "public"."audit_logs" FOR INSERT TO "authenticated" WITH CHECK ((("auth"."uid"() = "performed_by") AND "public"."has_role"("auth"."uid"(), 'moderator'::"public"."app_role")));
 
