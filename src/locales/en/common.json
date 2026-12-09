@@ -87,6 +87,7 @@
   },
   "pagination": {
     "ariaLabel": "Pagination",
+    "ariaLabelTop": "Pagination, top of list",
     "previous": "Previous",
     "next": "Next",
     "morePages": "More pages",

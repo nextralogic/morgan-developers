@@ -16,6 +16,10 @@ interface PropertyPaginationProps {
   onPageChange: (page: number) => void;
   /** Real URLs for public lists so crawlers can follow them. Admin lists leave it out. */
   getPageHref?: (page: number) => string;
+  /** Replaces the default spacing and centring, e.g. for a copy above the list. */
+  className?: string;
+  /** Tells two paginations on one page apart for screen readers. */
+  ariaLabel?: string;
 }
 
 /** Build the list of page numbers to display (with ellipsis gaps). */
@@ -37,7 +41,7 @@ function getPageNumbers(current: number, total: number): (number | "ellipsis")[]
   return pages;
 }
 
-const PropertyPagination = ({ page, totalPages, onPageChange, getPageHref }: PropertyPaginationProps) => {
+const PropertyPagination = ({ page, totalPages, onPageChange, getPageHref, className, ariaLabel }: PropertyPaginationProps) => {
   const { t } = useTranslation("common");
   if (totalPages <= 1) return null;
 
@@ -54,7 +58,7 @@ const PropertyPagination = ({ page, totalPages, onPageChange, getPageHref }: Pro
   });
 
   return (
-    <Pagination className="mt-10" aria-label={t("pagination.ariaLabel")}>
+    <Pagination className={className ?? "mt-10"} aria-label={ariaLabel ?? t("pagination.ariaLabel")}>
       <PaginationContent>
         <PaginationItem>
           <PaginationPrevious

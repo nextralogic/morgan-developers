@@ -87,6 +87,7 @@
   },
   "pagination": {
     "ariaLabel": "पृष्ठक्रम",
+    "ariaLabelTop": "पृष्ठक्रम, सूचीको माथि",
     "previous": "अघिल्लो",
     "next": "अर्को",
     "morePages": "थप पृष्ठहरू",

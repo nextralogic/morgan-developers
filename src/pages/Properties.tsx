@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/Navbar";
@@ -53,6 +53,36 @@ const Properties = () => {
   const page = result?.page ?? 1;
   const pageSize = result?.pageSize ?? 12;
   const totalPages = Math.ceil(totalCount / pageSize);
+
+  // The results header (count and top pagination) and the list's heading, for page changes.
+  const resultsTopRef = useRef<HTMLDivElement>(null);
+  const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  const goToPage = (target: number) => {
+    updateFilters({ page: target });
+    // From the bottom pagination the first row is off screen, so bring the results
+    // header back just below the sticky navbar. From the top one it is already in view.
+    const top = resultsTopRef.current;
+    if (top) {
+      const y = top.getBoundingClientRect().top;
+      if (y < 96 || y > window.innerHeight) {
+        const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        top.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      }
+    }
+    // Keyboard and screen reader users continue from the start of the new page.
+    resultsHeadingRef.current?.focus({ preventScroll: true });
+  };
+
+  const paginationProps = {
+    page,
+    totalPages,
+    onPageChange: goToPage,
+    getPageHref: (p: number) => {
+      const params = filtersToParams({ ...filters, page: p }).toString();
+      return params ? `/properties?${params}` : "/properties";
+    },
+  };
 
   // Map filters to sidebar props
   const locationAddress: NepalAddress = {
@@ -168,23 +198,36 @@ const Properties = () => {
               </div>
             ) : (
               <>
-                <p className="mb-5 text-sm text-muted-foreground">
-                  {t("results.found", { ns: "properties", count: totalCount })}
-                  {filters.sort && filters.sort !== "newest" && (
-                    <span className="ml-1">
-                      {t("results.sortedBy", {
-                        ns: "properties",
-                        label:
-                          filters.sort === "price_low"
-                            ? t("filters.sortOptions.priceLow", { ns: "properties" })
-                            : filters.sort === "price_high"
-                              ? t("filters.sortOptions.priceHigh", { ns: "properties" })
-                              : t("filters.sortOptions.areaHigh", { ns: "properties" }),
-                      })}
-                    </span>
-                  )}
-                </p>
-                <h2 className="sr-only">{t("results.heading", { ns: "properties" })}</h2>
+                {/* scroll-mt-24 keeps it clear of the sticky navbar when scrolled back to. */}
+                <div
+                  ref={resultsTopRef}
+                  className="mb-5 flex scroll-mt-24 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+                >
+                  <p className="text-sm text-muted-foreground">
+                    {t("results.found", { ns: "properties", count: totalCount })}
+                    {filters.sort && filters.sort !== "newest" && (
+                      <span className="ml-1">
+                        {t("results.sortedBy", {
+                          ns: "properties",
+                          label:
+                            filters.sort === "price_low"
+                              ? t("filters.sortOptions.priceLow", { ns: "properties" })
+                              : filters.sort === "price_high"
+                                ? t("filters.sortOptions.priceHigh", { ns: "properties" })
+                                : t("filters.sortOptions.areaHigh", { ns: "properties" }),
+                        })}
+                      </span>
+                    )}
+                  </p>
+                  <PropertyPagination
+                    {...paginationProps}
+                    ariaLabel={t("pagination.ariaLabelTop", { ns: "common" })}
+                    className="mx-0 w-auto justify-start"
+                  />
+                </div>
+                <h2 ref={resultsHeadingRef} tabIndex={-1} className="sr-only">
+                  {t("results.heading", { ns: "properties" })}
+                </h2>
                 <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
                   {paginated.map((p, index) => {
                     const primaryImg = p.property_images?.find((img) => img.is_primary);
@@ -209,15 +252,7 @@ const Properties = () => {
                   })}
                 </div>
 
-                <PropertyPagination
-                  page={page}
-                  totalPages={totalPages}
-                  onPageChange={(p) => updateFilters({ page: p })}
-                  getPageHref={(p) => {
-                    const params = filtersToParams({ ...filters, page: p }).toString();
-                    return params ? `/properties?${params}` : "/properties";
-                  }}
-                />
+                <PropertyPagination {...paginationProps} />
               </>
             )}
           </div>
