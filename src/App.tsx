@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { PageTransition } from "@/components/PageTransition";
+import ScrollToTop from "@/components/ScrollToTop";
 import { AuthProvider } from "@/contexts/AuthContext";
 
 const Index = lazy(() => import("./pages/Index"));
@@ -57,6 +58,7 @@ const App = () => (
       <Toaster />
     </Suspense>
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <AnimatedRoutes />
       </AuthProvider>
