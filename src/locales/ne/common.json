@@ -59,6 +59,10 @@
       "published": "प्रकाशित",
       "sold": "बेचिएको",
       "draft": "मस्यौदा"
+    },
+    "publicStatuses": {
+      "published": "उपलब्ध",
+      "sold": "बेचिएको"
     }
   },
   "areaUnits": {

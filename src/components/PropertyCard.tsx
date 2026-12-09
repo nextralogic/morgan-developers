@@ -5,6 +5,8 @@ import { MapPin, Maximize } from "lucide-react";
 import { formatAreaWithUnit } from "@/lib/area-utils";
 import { buildPropertyUrl } from "@/lib/property-url";
 import { getThumbnailUrl } from "@/lib/image-url";
+import { cn } from "@/lib/utils";
+import SoldRibbon from "@/components/SoldRibbon";
 import { useTranslation } from "react-i18next";
 
 interface PropertyCardProps {
@@ -20,9 +22,24 @@ interface PropertyCardProps {
   propertyPublicId?: number;
   /** Load eagerly for cards visible on first paint. */
   priority?: boolean;
+  /** Sold listings get a Sold ribbon and a muted photo and price, so listings for sale stand out. */
+  sold?: boolean;
 }
 
-const PropertyCard = ({ id, title, price, type, imageUrl, locationName, areaSqft, areaValue, areaUnit, propertyPublicId, priority = false }: PropertyCardProps) => {
+const PropertyCard = ({
+  id,
+  title,
+  price,
+  type,
+  imageUrl,
+  locationName,
+  areaSqft,
+  areaValue,
+  areaUnit,
+  propertyPublicId,
+  priority = false,
+  sold = false,
+}: PropertyCardProps) => {
   const { t, i18n } = useTranslation("common");
   const numberLocale = i18n.resolvedLanguage?.startsWith("ne") ? "ne-NP" : "en-US";
   const typeLabels: Record<string, string> = {
@@ -34,13 +51,18 @@ const PropertyCard = ({ id, title, price, type, imageUrl, locationName, areaSqft
   return (
     <Link to={propertyPublicId ? buildPropertyUrl(title, propertyPublicId) : `/properties/${id}`} className="group block">
       <Card className="overflow-hidden border-transparent bg-card shadow-sm transition-all duration-300 hover:border-border hover:shadow-lg">
-        <div className="aspect-[4/3] overflow-hidden bg-muted">
+        <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+          {sold && <SoldRibbon />}
           {imageUrl ? (
             <img
               src={getThumbnailUrl(imageUrl)}
               data-fallback-src={imageUrl}
               alt={title}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className={cn(
+                "h-full w-full object-cover transition duration-500 group-hover:scale-105",
+                // Muted until hovered: still a showcase, but it reads as no longer for sale.
+                sold && "grayscale-[45%] group-hover:grayscale-0"
+              )}
               loading={priority ? "eager" : "lazy"}
               fetchpriority={priority ? "high" : "auto"}
               width={400}
@@ -81,7 +103,12 @@ const PropertyCard = ({ id, title, price, type, imageUrl, locationName, areaSqft
               <span className="truncate">{locationName}</span>
             </p>
           )}
-          <p className="mt-2 font-heading text-base font-bold text-primary sm:mt-3 sm:text-lg">
+          <p
+            className={cn(
+              "mt-2 font-heading text-base font-bold sm:mt-3 sm:text-lg",
+              sold ? "text-muted-foreground" : "text-primary"
+            )}
+          >
             {t("currency.npr", { amount: price.toLocaleString(numberLocale) })}
           </p>
         </CardContent>

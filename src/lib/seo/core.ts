@@ -1,4 +1,5 @@
 import { listingAreaSqft, priceQuoteUnit, pricePerUnit } from "../area-utils.ts";
+import { isSoldStatus } from "../public-listings.ts";
 
 /**
  * Framework-agnostic SEO helpers shared by the React app and the Netlify edge
@@ -225,11 +226,20 @@ export function buildPropertyTitle(p: SeoProperty): string {
   const price = formatNprShort(p.price);
   const area = formatArea(p);
 
-  const candidates = [
-    area ? `${area} ${type} for Sale in ${place} – ${price}` : null,
-    `${type} for Sale in ${place} – ${price}`,
-    `${type} for Sale in ${place}`,
-  ].filter((c): c is string => !!c);
+  // Sold listings stay on the site as a record of past sales; their titles and descriptions say so.
+  const candidates = (
+    isSoldStatus(p.status)
+      ? [
+          area ? `Sold: ${area} ${type} in ${place} – ${price}` : null,
+          `Sold: ${type} in ${place} – ${price}`,
+          `Sold: ${type} in ${place}`,
+        ]
+      : [
+          area ? `${area} ${type} for Sale in ${place} – ${price}` : null,
+          `${type} for Sale in ${place} – ${price}`,
+          `${type} for Sale in ${place}`,
+        ]
+  ).filter((c): c is string => !!c);
 
   const fitting = candidates.find((c) => c.length <= TITLE_MAX) ?? truncateText(candidates[candidates.length - 1], TITLE_MAX);
   return withBrand(fitting);
@@ -240,10 +250,14 @@ export function buildPropertyDescription(p: SeoProperty): string {
   const place = formatPlace(p.location);
   const area = formatArea(p);
   const perUnit = formatPricePerUnit(p);
-  const price = `priced at ${formatNprShort(p.price)}${perUnit ? ` (${perUnit})` : ""}`;
-  const facts = [`${area ? `${area} ` : ""}${type} for sale in ${place}`, price].join(", ");
+  const sold = isSoldStatus(p.status);
+  const price = `${sold ? "listed at" : "priced at"} ${formatNprShort(p.price)}${perUnit ? ` (${perUnit})` : ""}`;
+  const facts = [`${area ? `${area} ` : ""}${type} ${sold ? "sold" : "for sale"} in ${place}`, price].join(", ");
   const lead = `${facts.charAt(0).toUpperCase()}${facts.slice(1)}.`;
-  const body = p.description?.trim() ? ` ${p.description.trim()}` : ` View photos and location details, and enquire with ${SITE_NAME}.`;
+  const fallback = sold
+    ? ` Looking for something similar? Browse property for sale with ${SITE_NAME}.`
+    : ` View photos and location details, and enquire with ${SITE_NAME}.`;
+  const body = p.description?.trim() ? ` ${p.description.trim()}` : fallback;
   return truncateText(`${lead}${body}`, DESCRIPTION_MAX);
 }
 
@@ -400,7 +414,7 @@ export function buildPropertyJsonLd(siteUrl: string, p: SeoProperty): JsonLd {
       url,
       price: p.price,
       priceCurrency: "NPR",
-      availability: p.status === "sold" ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+      availability: isSoldStatus(p.status) ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
       itemOffered: item,
       seller: { "@id": `${siteUrl}/#organization` },
     },

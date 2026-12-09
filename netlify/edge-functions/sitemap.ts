@@ -2,18 +2,20 @@ import type { Config } from "@netlify/edge-functions";
 import { buildPropertyPath, LAND_AREA_CALCULATOR_PATH, LAND_CONVERTER_PATH, PRIVACY_POLICY_PATH } from "../../src/lib/seo/core.ts";
 import { CONVERSION_PAIRS, conversionPath } from "../../src/lib/land-conversions.ts";
 import { PRIVACY_POLICY_UPDATED } from "../../src/lib/privacy-policy.ts";
+import { PUBLIC_LISTING_FILTER } from "../../src/lib/public-listings.ts";
 import { getSiteUrl, supabaseRest } from "../lib/supabase-rest.ts";
 
 /**
- * One sitemap at /sitemap.xml with the static pages and every published
- * listing, including listing photos for Google Images. A single file can hold
- * 50,000 URLs, so a sitemap index is only worth adding if the site gets close
- * to that.
+ * One sitemap at /sitemap.xml with the static pages and every public listing,
+ * including listing photos for Google Images. Sold listings are included: their
+ * pages stay up as a record of past sales and are marked SoldOut in their
+ * structured data. A single file can hold 50,000 URLs, so a sitemap index is
+ * only worth adding if the site gets close to that.
  */
 
 const PAGE_SIZE = 1000; // Supabase returns at most 1,000 rows per request.
 const MAX_LISTINGS = 49_000;
-const LISTING_FILTER = "status=eq.published&is_deleted=eq.false";
+const LISTING_FILTER = PUBLIC_LISTING_FILTER;
 
 const XML_HEADERS: Record<string, string> = {
   "Content-Type": "application/xml; charset=utf-8",

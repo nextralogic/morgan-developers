@@ -13,6 +13,7 @@ import {
   type ConversionPair,
 } from "../../src/lib/land-conversions.ts";
 import { formatPolicyDate, PRIVACY_POLICY_UPDATED, privacyPolicySections } from "../../src/lib/privacy-policy.ts";
+import { isSoldStatus } from "../../src/lib/public-listings.ts";
 import {
   BUSINESS,
   buildPropertyPath,
@@ -40,6 +41,7 @@ export const LISTING_PAGE_SIZE = 12;
 
 export const LISTING_SUMMARY_SELECT = [
   "title",
+  "status",
   "price",
   "type",
   "area_sqft",
@@ -52,6 +54,7 @@ export const LISTING_SUMMARY_SELECT = [
 
 export interface ListingSummary {
   title: string;
+  status: string;
   price: number;
   type: string;
   area_sqft: number | null;
@@ -83,8 +86,16 @@ export function listingCardImage(listing: ListingSummary): string | null {
   return (images.find((img) => img.is_primary) ?? images[0])?.image_url ?? null;
 }
 
-function listingFacts(p: Pick<SeoProperty, "price" | "type" | "areaValue" | "areaUnit" | "areaSqft" | "location">): string {
-  return [formatNprShort(p.price), propertyTypeLabel(p.type), formatArea(p), formatPlace(p.location)]
+function listingFacts(
+  p: Pick<SeoProperty, "status" | "price" | "type" | "areaValue" | "areaUnit" | "areaSqft" | "location">
+): string {
+  return [
+    isSoldStatus(p.status) ? "Sold" : null,
+    formatNprShort(p.price),
+    propertyTypeLabel(p.type),
+    formatArea(p),
+    formatPlace(p.location),
+  ]
     .filter(Boolean)
     .join(" · ");
 }
@@ -92,6 +103,7 @@ function listingFacts(p: Pick<SeoProperty, "price" | "type" | "areaValue" | "are
 function renderListingList(listings: ListingSummary[]): string {
   const items = listings.map((l) => {
     const facts = listingFacts({
+      status: l.status,
       price: Number(l.price),
       type: l.type,
       areaValue: l.area_value ? Number(l.area_value) : null,
@@ -126,6 +138,7 @@ export function renderHomeContent(latest: ListingSummary[]): string {
   ].join("");
 }
 
+/** One list in the listing page's order (listings for sale first, then sold ones, each marked Sold). */
 export function renderListingIndexContent(listings: ListingSummary[], page: number): string {
   const prev = page > 1 ? `<a href="/properties${page > 2 ? `?page=${page - 1}` : ""}">Previous page</a>` : "";
   const next = listings.length === LISTING_PAGE_SIZE ? `<a href="/properties?page=${page + 1}">Next page</a>` : "";
@@ -146,6 +159,7 @@ export function renderPropertyContent(p: SeoProperty): string {
     '<nav aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/properties">Properties</a></nav>',
     `<h1>${escapeHtml(p.title)}</h1>`,
     `<p>${escapeHtml(listingFacts(p))}</p>`,
+    isSoldStatus(p.status) ? "<p><strong>This property has been sold.</strong></p>" : "",
     p.description?.trim() ? paragraphs(p.description) : "",
     renderLandSize(p),
     '<p><a href="/properties">See more property for sale</a></p>',
@@ -320,9 +334,8 @@ export function renderPrivacyPolicyContent(): string {
 }
 
 export function renderNotFoundContent(gone: boolean): string {
-  const message = gone
-    ? "This property has been sold or is no longer listed."
-    : "The page you are looking for does not exist.";
+  // Sold listings keep their page, so a listing that is gone was withdrawn or archived.
+  const message = gone ? "This property is no longer listed." : "The page you are looking for does not exist.";
   return [
     SITE_NAV,
     "<main>",

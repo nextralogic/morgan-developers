@@ -21,6 +21,7 @@ import { buildLandConversionMeta, findConversionPair } from "../../src/lib/land-
 import { propertyDataKey } from "../../src/lib/initial-data.ts";
 import { buildLandAreaCalculatorMeta } from "../../src/lib/land-area.ts";
 import { buildPrivacyPolicyMeta } from "../../src/lib/privacy-policy.ts";
+import { isPublicListingStatus, listingOrderParam, PUBLIC_LISTING_FILTER } from "../../src/lib/public-listings.ts";
 import {
   injectInitialData,
   injectPageContent,
@@ -131,10 +132,24 @@ function notFound(gone = false): RouteResult {
   };
 }
 
-async function fetchListings(offset: number, limit: number): Promise<ListingSummary[] | null> {
+/** The newest listings for sale, as the home page's featured section shows them. */
+async function fetchLatestForSale(limit: number): Promise<ListingSummary[] | null> {
   const result = await supabaseRest<ListingSummary[]>(
     `properties?select=${LISTING_SUMMARY_SELECT}&status=eq.published&is_deleted=eq.false` +
-      `&order=created_at.desc&offset=${offset}&limit=${limit}`
+      `&order=created_at.desc&limit=${limit}`
+  );
+  return result?.data ?? null;
+}
+
+/**
+ * One page of the listing index in the same order as the React page: listings
+ * for sale first, then sold ones. The two must match, or the crawlable copy of
+ * page 2 would list different properties from the page people see.
+ */
+async function fetchListingPage(offset: number, limit: number): Promise<ListingSummary[] | null> {
+  const result = await supabaseRest<ListingSummary[]>(
+    `properties?select=${LISTING_SUMMARY_SELECT}&${PUBLIC_LISTING_FILTER}` +
+      `&order=${listingOrderParam()}&offset=${offset}&limit=${limit}`
   );
   return result?.data ?? null;
 }
@@ -145,7 +160,7 @@ async function resolveListingIndex(url: URL, siteUrl: string): Promise<RouteResu
   if (meta.robots) return { meta };
 
   const page = Math.max(1, parseInt(url.searchParams.get("page") ?? "1", 10) || 1);
-  const listings = await fetchListings((page - 1) * LISTING_PAGE_SIZE, LISTING_PAGE_SIZE);
+  const listings = await fetchListingPage((page - 1) * LISTING_PAGE_SIZE, LISTING_PAGE_SIZE);
   if (!listings) return { meta };
   if (listings.length === 0 && page > 1) return notFound();
 
@@ -167,7 +182,8 @@ async function resolveProperty(url: URL, slug: string, siteUrl: string): Promise
 
   const row = result.data[0];
   // Row level security hides drafts and removed listings, so a miss means the listing is gone.
-  if (!row) return notFound(true);
+  // The status check repeats that rule here rather than relying on the policy alone.
+  if (!row || row.is_deleted || !isPublicListingStatus(row.status)) return notFound(true);
 
   const canonicalPath = buildPropertyPath(row.title, row.property_public_id);
   if (url.pathname !== canonicalPath) return { redirect: canonicalPath };
@@ -191,10 +207,8 @@ async function resolveProperty(url: URL, slug: string, siteUrl: string): Promise
     imageUrls: images.map((img) => img.image_url),
     location: row.locations,
   };
-  const initialData =
-    row.status === "published" && !row.is_deleted
-      ? { [propertyDataKey(canonicalPath.replace("/properties/", ""))]: row }
-      : undefined;
+  // Listings for sale and sold ones both render, so both are embedded for the first paint.
+  const initialData = { [propertyDataKey(canonicalPath.replace("/properties/", ""))]: row };
   return { meta: buildPropertyMeta(siteUrl, property), content: renderPropertyContent(property), initialData };
 }
 
@@ -202,7 +216,7 @@ async function resolveRoute(url: URL, siteUrl: string): Promise<RouteResult | nu
   const path = url.pathname;
 
   if (path === "/" || path === "/index.html") {
-    const latest = await fetchListings(0, 6);
+    const latest = await fetchLatestForSale(6);
     return { meta: buildHomeMeta(siteUrl), content: renderHomeContent(latest ?? []) };
   }
   if (path === "/properties" || path === "/properties/") return resolveListingIndex(url, siteUrl);

@@ -89,6 +89,8 @@ describe("page metadata", () => {
       buildHomeMeta(SITE),
       buildListingIndexMeta(SITE, new URLSearchParams()),
       buildPropertyMeta(SITE, land),
+      buildPropertyMeta(SITE, { ...land, status: "sold" }),
+      buildPropertyMeta(SITE, { ...land, status: "sold", description: null }),
     ]) {
       expect(meta.title.length).toBeLessThanOrEqual(60);
       expect(meta.description!.length).toBeGreaterThan(50);
@@ -103,6 +105,17 @@ describe("page metadata", () => {
     expect(meta.description).toContain("Land at danchhi chowk");
     expect(meta.description).toContain("priced at NPR 50 Lakh (NPR 4.17 Lakh per aana).");
     expect(meta.canonical).toBe(`${SITE}/properties/beautiful-land-in-danchhi-1023`);
+  });
+
+  it("never calls a sold listing for sale", () => {
+    const meta = buildPropertyMeta(SITE, { ...land, status: "sold" });
+    expect(meta.title).toMatch(/^Sold: .*Land in Danchhi, Kathmandu/);
+    expect(meta.title).not.toMatch(/for sale/i);
+    expect(meta.description).toMatch(/^12 Aana land sold in Danchhi, Kathmandu, listed at NPR 50 Lakh/);
+    expect(meta.description).not.toMatch(/for sale in/i);
+
+    const bare = buildPropertyMeta(SITE, { ...land, status: "sold", description: null });
+    expect(bare.description).toContain("Looking for something similar?");
   });
 
   it("self-canonicalises plain pagination and noindexes filtered views", () => {

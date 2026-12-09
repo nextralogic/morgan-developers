@@ -25,6 +25,11 @@
     "title": "Interested in this property?",
     "description": "Fill out the form and we'll get back to you shortly."
   },
+  "soldCard": {
+    "title": "This property has been sold",
+    "description": "Looking for something similar? Leave your details and we'll let you know when a matching property comes up.",
+    "browse": "Browse properties for sale"
+  },
   "gallery": {
     "noImages": "No images available",
     "imageAlt": "{{title}} - image {{index}}",

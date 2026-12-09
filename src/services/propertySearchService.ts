@@ -1,12 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
 import { ilikeAny } from "@/lib/postgrest";
+import { listingOrder, PUBLIC_LISTING_STATUSES, type ListingSort } from "@/lib/public-listings";
 
 // ─── Search filter model ────────────────────────────────────────────────────
 
 export type PropertySearchFilters = {
   query?: string;
   type?: "apartment" | "house" | "land";
-  status?: "published" | "draft" | "sold";
   minPrice?: number;
   maxPrice?: number;
   minAreaSqft?: number;
@@ -14,7 +14,7 @@ export type PropertySearchFilters = {
   province?: string;
   district?: string;
   municipalityOrCity?: string;
-  sort?: "newest" | "price_low" | "price_high" | "area_large";
+  sort?: ListingSort;
   page?: number;
   pageSize?: number;
 };
@@ -73,7 +73,6 @@ function normalise(filters: PropertySearchFilters): PropertySearchFilters {
 
   f.page = Math.max(1, f.page ?? DEFAULT_PAGE);
   f.pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, f.pageSize ?? DEFAULT_PAGE_SIZE));
-  f.status = f.status ?? "published";
 
   // Swap impossible ranges
   if (f.minPrice != null && f.maxPrice != null && f.minPrice > f.maxPrice) {
@@ -97,14 +96,14 @@ export async function searchProperties(
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
-  // Build query
+  // Build query: listings for sale and sold ones, which stay up as a record of past sales.
   let query = supabase
     .from("properties")
     .select(
       "*, locations(id, display_name, province, district, municipality_or_city), property_images(image_url, is_primary)",
       { count: "exact" }
     )
-    .eq("status", filters.status!)
+    .in("status", [...PUBLIC_LISTING_STATUSES])
     .eq("is_deleted", false);
 
   // ── Type filter
@@ -173,21 +172,10 @@ export async function searchProperties(
     }
   }
 
-  // ── Sorting
-  switch (filters.sort ?? "newest") {
-    case "price_low":
-      query = query.order("price", { ascending: true });
-      break;
-    case "price_high":
-      query = query.order("price", { ascending: false });
-      break;
-    case "area_large":
-      query = query.order("area_sqft", { ascending: false, nullsFirst: false });
-      break;
-    case "newest":
-    default:
-      query = query.order("created_at", { ascending: false });
-      break;
+  // ── Sorting: listings for sale first, then sold ones, each in the chosen order.
+  // Done in the database so the split holds across pages.
+  for (const { column, ascending, nullsFirst } of listingOrder(filters.sort)) {
+    query = query.order(column, { ascending, nullsFirst });
   }
 
   // ── Pagination

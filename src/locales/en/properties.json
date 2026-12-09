@@ -32,7 +32,7 @@
     "found_one": "{{count}} property found",
     "found_other": "{{count}} properties found",
     "sortedBy": "· Sorted by {{label}}",
-    "heading": "Available properties"
+    "heading": "Property listings"
   },
   "address": {
     "province": "Province",

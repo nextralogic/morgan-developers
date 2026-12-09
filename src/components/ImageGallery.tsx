@@ -3,14 +3,17 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getThumbnailUrl } from "@/lib/image-url";
+import SoldRibbon from "@/components/SoldRibbon";
 import { useTranslation } from "react-i18next";
 
 interface ImageGalleryProps {
   images: { image_url: string; is_primary: boolean; display_order: number }[];
   title: string;
+  /** Show the Sold ribbon over the main photo. */
+  sold?: boolean;
 }
 
-const ImageGallery = ({ images, title }: ImageGalleryProps) => {
+const ImageGallery = ({ images, title, sold = false }: ImageGalleryProps) => {
   const { t } = useTranslation("propertyDetail");
   const sorted = [...images].sort((a, b) => {
     if (a.is_primary && !b.is_primary) return -1;
@@ -22,7 +25,8 @@ const ImageGallery = ({ images, title }: ImageGalleryProps) => {
 
   if (sorted.length === 0) {
     return (
-      <div className="aspect-video rounded-xl bg-muted flex items-center justify-center text-muted-foreground">
+      <div className="relative aspect-video overflow-hidden rounded-xl bg-muted flex items-center justify-center text-muted-foreground">
+        {sold && <SoldRibbon size="gallery" />}
         {t("gallery.noImages")}
       </div>
     );
@@ -35,6 +39,7 @@ const ImageGallery = ({ images, title }: ImageGalleryProps) => {
     <div className="space-y-3">
       {/* Main image */}
       <div className="relative aspect-video overflow-hidden rounded-xl bg-muted">
+        {sold && <SoldRibbon size="gallery" />}
         <img
           src={sorted[current].image_url}
           alt={t("gallery.imageAlt", { title, index: current + 1 })}

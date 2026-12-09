@@ -32,7 +32,7 @@
     "found_one": "{{count}} सम्पत्ति फेला पर्यो",
     "found_other": "{{count}} सम्पत्तिहरू फेला परे",
     "sortedBy": "· {{label}} अनुसार क्रमबद्ध",
-    "heading": "उपलब्ध सम्पत्तिहरू"
+    "heading": "सम्पत्ति सूची"
   },
   "address": {
     "province": "प्रदेश",

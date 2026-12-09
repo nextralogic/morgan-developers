@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { logAction } from "@/services/auditService";
 import { notifyListingChanged } from "@/lib/indexnow";
+import { isPublicListingStatus } from "@/lib/public-listings";
 
 export interface AdminPropertyFilters {
   query?: string;
@@ -87,7 +88,8 @@ export async function updatePropertyStatus(
     .eq("id", propertyId);
   if (error) throw error;
 
-  if (current && (current.status === "published" || newStatus === "published")) {
+  // Sold listings keep a public page too, so published → sold changes the page and sold → draft removes it.
+  if (current && (isPublicListingStatus(current.status) || isPublicListingStatus(newStatus))) {
     notifyListingChanged(current);
   }
 
@@ -114,7 +116,7 @@ export async function archiveProperty(propertyId: string) {
     .eq("id", propertyId);
   if (error) throw error;
 
-  if (current?.status === "published") notifyListingChanged(current);
+  if (current && isPublicListingStatus(current.status)) notifyListingChanged(current);
 
   logAction("property", propertyId, "archive", { title: current?.title });
 }
@@ -133,7 +135,7 @@ export async function restoreProperty(propertyId: string) {
     .eq("id", propertyId);
   if (error) throw error;
 
-  if (current?.status === "published") notifyListingChanged(current);
+  if (current && isPublicListingStatus(current.status)) notifyListingChanged(current);
 
   logAction("property", propertyId, "restore", { title: current?.title });
 }

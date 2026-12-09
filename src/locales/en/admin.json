@@ -68,7 +68,7 @@
     },
     "dialogs": {
       "soldTitle": "Mark as Sold?",
-      "soldDescription": "This will mark \"{{title}}\" as sold and remove it from public listings. Continue?",
+      "soldDescription": "This will mark \"{{title}}\" as sold. It stays on the public site with a Sold badge, after the properties for sale. Continue?",
       "soldConfirm": "Mark as Sold",
       "archiveTitle": "Archive this property?",
       "archiveDescription": "\"{{title}}\" will no longer appear on the site but can be restored by an admin.",

@@ -13,7 +13,7 @@ import PropertyCard from "@/components/PropertyCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MapPin, Ruler, ArrowLeft, Home, Layers } from "lucide-react";
+import { MapPin, Ruler, ArrowLeft, ArrowRight, BadgeCheck, Home, Layers } from "lucide-react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -30,12 +30,14 @@ import { propertyDataKey, takeInitialData } from "@/lib/initial-data";
 import { usePageMeta } from "@/lib/seo/usePageMeta";
 import { SITE_URL } from "@/lib/seo/constants";
 import { buildNoIndexMeta, buildPropertyMeta } from "@/lib/seo/core";
+import { isPublicListingStatus, isSoldStatus } from "@/lib/public-listings";
 import { useTranslation } from "react-i18next";
 
 const PROPERTY_DETAIL_SELECT =
   "*, locations(id, display_name, province, district, municipality_or_city, ward, area_name), property_images(*)";
 
-async function fetchPublishedProperty(slug: string) {
+/** A listing visitors may see: for sale or sold, and not archived. */
+async function fetchPublicProperty(slug: string) {
   const propertyPublicId = parsePropertyPublicId(slug);
   const query = supabase.from("properties").select(PROPERTY_DETAIL_SELECT);
   // Old links use the UUID, whose last group can be all digits, so it is checked first.
@@ -48,14 +50,14 @@ async function fetchPublishedProperty(slug: string) {
 
   const { data, error } = await filtered.single();
   if (error) throw error;
-  // Block soft-deleted or non-published properties for public users
-  if (data && (data.is_deleted === true || data.status !== "published")) {
+  // Owners and staff can read their drafts and archived listings, but the public page never shows them.
+  if (data && (data.is_deleted === true || !isPublicListingStatus(data.status))) {
     return null;
   }
   return data;
 }
 
-type PropertyDetailRow = NonNullable<Awaited<ReturnType<typeof fetchPublishedProperty>>>;
+type PropertyDetailRow = NonNullable<Awaited<ReturnType<typeof fetchPublicProperty>>>;
 
 const PropertyDetail = () => {
   const { t, i18n } = useTranslation(["propertyDetail", "common", "tools"]);
@@ -65,7 +67,7 @@ const PropertyDetail = () => {
 
   const { data: property, isLoading } = useQuery({
     queryKey: ["property", slug],
-    queryFn: () => fetchPublishedProperty(slug!),
+    queryFn: () => fetchPublicProperty(slug!),
     // The edge function embeds the row on the first page load, so the photo and
     // details render without waiting for this fetch. It still runs to refresh it.
     initialData: () => (slug ? takeInitialData<PropertyDetailRow>(propertyDataKey(slug)) : undefined),
@@ -142,7 +144,8 @@ const PropertyDetail = () => {
 
   usePageMeta(pageMeta);
 
-  // --- Track property view (best-effort, once per mount for published properties) ---
+  // --- Track property view (best-effort, once per mount). Only listings for sale count:
+  // log_property_view ignores sold ones, so they never top the "most viewed" list. ---
   const viewLogged = useRef(false);
   useEffect(() => {
     if (property && property.status === "published" && !viewLogged.current) {
@@ -188,11 +191,11 @@ const PropertyDetail = () => {
     land: t("property.types.land", { ns: "common" }),
   };
 
-  const statusLabels: Record<string, string> = {
-    published: t("property.statuses.published", { ns: "common" }),
-    sold: t("property.statuses.sold", { ns: "common" }),
-    draft: t("property.statuses.draft", { ns: "common" }),
-  };
+  // Visitors see "Available" or "Sold"; "Published" is the dashboard's word.
+  const sold = isSoldStatus(property.status);
+  const statusLabel = sold
+    ? t("property.publicStatuses.sold", { ns: "common" })
+    : t("property.publicStatuses.published", { ns: "common" });
 
   const { area_value: areaValue, area_unit: areaUnit } = property;
   const areaSqft = listingAreaSqft(
@@ -232,14 +235,19 @@ const PropertyDetail = () => {
 
         <div className="grid gap-10 lg:grid-cols-[1fr_380px] lg:gap-12">
           <div className="min-w-0 space-y-8 sm:space-y-10">
-            <ImageGallery images={images} title={property.title} />
+            <ImageGallery images={images} title={property.title} sold={sold} />
 
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" className="capitalize">{typeLabels[property.type] ?? property.type}</Badge>
-                <Badge variant={property.status === "published" ? "default" : "outline"} className="capitalize">
-                  {statusLabels[property.status] ?? property.status}
-                </Badge>
+                {sold ? (
+                  <Badge className="gap-1 border-transparent bg-red-700 uppercase tracking-wider text-white hover:bg-red-700 [&:lang(ne)]:tracking-normal">
+                    <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    {statusLabel}
+                  </Badge>
+                ) : (
+                  <Badge>{statusLabel}</Badge>
+                )}
                 <Badge variant="outline" className="text-xs text-muted-foreground">
                   {t("labels.id", { ns: "propertyDetail" })}: {property.property_public_id}
                 </Badge>
@@ -258,7 +266,9 @@ const PropertyDetail = () => {
                 </p>
               )}
 
-              <p className="mt-4 font-heading text-2xl font-bold text-primary sm:text-3xl">
+              <p
+                className={`mt-4 font-heading text-2xl font-bold sm:text-3xl ${sold ? "text-muted-foreground" : "text-primary"}`}
+              >
                 {t("currency.npr", { ns: "common", amount: Number(property.price).toLocaleString(numberLocale) })}
               </p>
               {unitPrice !== null && (
@@ -269,6 +279,22 @@ const PropertyDetail = () => {
                     unit: t(`landConverter.units.${quoteUnit}.name` as const, { ns: "tools", count: 1 }),
                   })}
                 </p>
+              )}
+
+              {/* On small screens the enquiry card is far below, so say it is sold up here too. */}
+              {sold && (
+                <div className="mt-5 flex items-start gap-3 rounded-xl border border-red-700/20 bg-red-700/5 p-4 dark:border-red-400/25 dark:bg-red-500/10 lg:hidden">
+                  <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-red-700 dark:text-red-400" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="font-heading text-sm font-semibold">{t("soldCard.title", { ns: "propertyDetail" })}</p>
+                    <Link
+                      to="/properties"
+                      className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-red-800 underline-offset-4 hover:underline dark:text-red-300"
+                    >
+                      {t("soldCard.browse", { ns: "propertyDetail" })} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
               )}
 
               <div className="mt-4">
@@ -300,8 +326,8 @@ const PropertyDetail = () => {
                 <p className="text-xs text-muted-foreground">{t("labels.type", { ns: "propertyDetail" })}</p>
               </div>
               <div className="rounded-xl border bg-card p-4 text-center sm:p-5">
-                <div className={`mx-auto h-2.5 w-2.5 rounded-full ${property.status === "published" ? "bg-green-500" : property.status === "sold" ? "bg-red-400" : "bg-muted-foreground"}`} />
-                <p className="mt-2 text-xs font-semibold capitalize sm:text-sm">{statusLabels[property.status] ?? property.status}</p>
+                <div className={`mx-auto h-2.5 w-2.5 rounded-full ${sold ? "bg-red-600" : "bg-green-500"}`} />
+                <p className="mt-2 text-xs font-semibold capitalize sm:text-sm">{statusLabel}</p>
                 <p className="text-xs text-muted-foreground">{t("labels.status", { ns: "propertyDetail" })}</p>
               </div>
             </div>
@@ -346,13 +372,33 @@ const PropertyDetail = () => {
           </div>
 
           <div>
-            <Card className="sticky top-20 rounded-xl shadow-lg">
+            {/* A sold listing still takes enquiries, for similar property; the lead keeps the listing for context. */}
+            <Card className="sticky top-20 overflow-hidden rounded-xl shadow-lg">
+              {sold && <div className="h-1.5 bg-red-700" aria-hidden="true" />}
               <CardHeader className="pb-4">
-                <CardTitle className="font-heading text-lg">{t("leadCard.title", { ns: "propertyDetail" })}</CardTitle>
-                <p className="text-sm text-muted-foreground">{t("leadCard.description", { ns: "propertyDetail" })}</p>
+                {sold && (
+                  <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-red-700/10 text-red-700 dark:bg-red-500/15 dark:text-red-400">
+                    <BadgeCheck className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                )}
+                <CardTitle className="font-heading text-lg">
+                  {sold ? t("soldCard.title", { ns: "propertyDetail" }) : t("leadCard.title", { ns: "propertyDetail" })}
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  {sold
+                    ? t("soldCard.description", { ns: "propertyDetail" })
+                    : t("leadCard.description", { ns: "propertyDetail" })}
+                </p>
               </CardHeader>
               <CardContent>
                 <LeadForm propertyId={property.id} />
+                {sold && (
+                  <Button asChild variant="outline" className="mt-4 w-full gap-2">
+                    <Link to="/properties">
+                      {t("soldCard.browse", { ns: "propertyDetail" })} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                )}
               </CardContent>
             </Card>
           </div>

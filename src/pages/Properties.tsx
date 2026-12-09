@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/s
 import { SearchX, SlidersHorizontal } from "lucide-react";
 import PropertyPagination from "@/components/PropertyPagination";
 import { searchProperties, filtersFromParams, filtersToParams, type PropertySearchFilters } from "@/services/propertySearchService";
+import { isSoldStatus } from "@/lib/public-listings";
 import type { NepalAddress } from "@/utils/nepalAddress";
 import { usePageMeta } from "@/lib/seo/usePageMeta";
 import { SITE_URL } from "@/lib/seo/constants";
@@ -45,6 +46,8 @@ const Properties = () => {
     placeholderData: (prev) => prev, // keep previous data while loading
   });
 
+  // Listings for sale and sold ones in one list. The database puts the ones for
+  // sale first, across every page and with every filter and sort.
   const paginated = result?.data ?? [];
   const totalCount = result?.totalCount ?? 0;
   const page = result?.page ?? 1;
@@ -135,7 +138,6 @@ const Properties = () => {
         {/* Active filter badges */}
         <ActiveFilters filters={filters} onUpdate={updateFilters} onReset={resetFilters} />
 
-        <h2 className="sr-only">{t("results.heading", { ns: "properties" })}</h2>
         <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
           {/* Desktop sidebar */}
           <div className="hidden lg:block">
@@ -182,6 +184,7 @@ const Properties = () => {
                     </span>
                   )}
                 </p>
+                <h2 className="sr-only">{t("results.heading", { ns: "properties" })}</h2>
                 <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
                   {paginated.map((p, index) => {
                     const primaryImg = p.property_images?.find((img) => img.is_primary);
@@ -200,6 +203,7 @@ const Properties = () => {
                         locationName={p.locations?.display_name ?? undefined}
                         propertyPublicId={p.property_public_id}
                         priority={index < 3}
+                        sold={isSoldStatus(p.status)}
                       />
                     );
                   })}

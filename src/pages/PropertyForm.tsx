@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { usePageMeta } from "@/lib/seo/usePageMeta";
 import { buildNoIndexMeta } from "@/lib/seo/core";
 import { notifyListingChanged } from "@/lib/indexnow";
+import { isPublicListingStatus } from "@/lib/public-listings";
 
 const EMPTY_ADDRESS: NepalAddress = { province: "", district: "", municipality_or_city: "", ward: null, area_name: "" };
 
@@ -192,11 +193,12 @@ const PropertyForm = () => {
     );
 
     // Let search engines recrawl the listing when its public page changed. A new title also changes the URL.
-    const wasPublished = existingProperty?.status === "published";
-    if (publicId && (statusToSave === "published" || wasPublished)) {
+    // Sold listings keep a public page, so they count as well as published ones.
+    const wasPublic = isPublicListingStatus(existingProperty?.status);
+    if (publicId && (isPublicListingStatus(statusToSave) || wasPublic)) {
       notifyListingChanged(
         { title: form.title, property_public_id: publicId },
-        ...(wasPublished ? [{ title: existingProperty.title, property_public_id: publicId }] : [])
+        ...(wasPublic && existingProperty ? [{ title: existingProperty.title, property_public_id: publicId }] : [])
       );
     }
 

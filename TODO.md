@@ -4,6 +4,11 @@ Open items from the code audit on 2026-10-03 and the security review on 2026-10-
 
 ## In progress
 
+- [ ] **Roll out sold listings (added 2026-12-09).** Sold listings now stay in the public listing with a Sold ribbon, after the ones for sale, and keep their own page. Until both steps are done, visitors can't see sold listings anywhere, initial list or filters.
+  1. Apply `supabase/migrations/20261209120000_show_sold_listings.sql`: `supabase db push` while signed in to the account that owns this project, then `npm run db:snapshot` and commit the snapshot. The Supabase CLI on this machine was signed in to a different account on 2026-12-09, so it got HTTP 403. If you paste the SQL into the SQL Editor instead, then run `supabase migration repair --status applied 20261209120000`.
+  2. Push the site so Netlify deploys it. The live code asks only for published listings.
+  3. Check: mark a listing Sold in the admin; it shows after the listings for sale, with the ribbon, at /properties and in filtered results; its page loads; it is in /sitemap.xml.
+  - On 2026-12-09 around 16:05 the public API suddenly returned no listings at all (it showed 10 at 13:55), and the live /properties page said nothing was listed. That is what the current rule does if the listings were marked Sold. Step 1 brings them back for the new code; confirm with `select status, is_deleted, count(*) from public.properties group by 1, 2`.
 - [ ] **Netlify deploys are paused until 1 November 2026.** The free plan gives 300 credits a month and each production deploy costs 15, so 20 deploys a month. October's were used up on 2026-10-08. The site stays online on separate operational credits (29.6 of 30 left that day; traffic had used under 3 all month). Until then no site change goes live, including the enforced CSP and the Turnstile site key. Supabase changes (migrations, edge functions, secrets) are unaffected.
   - Since 2026-10-08, `netlify.toml` skips the build when a push changes only docs, the TODO or `supabase/`. Still batch site changes into as few pushes as possible.
   - In November, push once and check that the deploy publishes.

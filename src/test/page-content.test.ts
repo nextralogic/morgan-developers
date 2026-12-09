@@ -25,9 +25,10 @@ const house: SeoProperty = {
   location: { area_name: "Gothatar", district: "Kathmandu" },
 };
 
-function listing(id: number, images: ListingSummary["property_images"] = null): ListingSummary {
+function listing(id: number, images: ListingSummary["property_images"] = null, status = "published"): ListingSummary {
   return {
     title: `Land ${id}`,
+    status,
     price: 5_000_000,
     type: "land",
     area_sqft: null,
@@ -81,6 +82,26 @@ describe("page content for crawlers", () => {
     expect(page2).toContain('<a href="/properties">Previous page</a>');
     expect(page2).toContain('<a href="/properties?page=3">Next page</a>');
     expect(renderListingIndexContent(full.slice(0, 3), 1)).not.toContain("Next page");
+  });
+
+  it("lists sold properties in the same list, in the order given, marked Sold", () => {
+    const html = renderListingIndexContent([listing(1001), listing(1002, null, "sold")], 1);
+    expect(html.match(/<ul>/g)).toHaveLength(1);
+    expect(html.indexOf("Land 1002")).toBeGreaterThan(html.indexOf("Land 1001"));
+    expect(html).toContain("Land 1002</a> – Sold · NPR 50 Lakh · Land");
+    expect(html).not.toContain("Land 1001</a> – Sold");
+
+    // A page of only sold listings is still a list of properties, not "nothing listed".
+    const soldOnly = renderListingIndexContent([listing(1003, null, "sold")], 1);
+    expect(soldOnly).toContain("Land 1003</a> – Sold");
+    expect(soldOnly).not.toContain("No properties are listed");
+  });
+
+  it("says a sold listing has been sold", () => {
+    const html = renderPropertyContent({ ...house, status: "sold" });
+    expect(html).toContain("Sold · NPR 3.25 Crore · House");
+    expect(html).toContain("<strong>This property has been sold.</strong>");
+    expect(renderPropertyContent(house)).not.toContain("been sold");
   });
 
   it("picks the card image the same way the listing card does", () => {

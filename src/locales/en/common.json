@@ -59,6 +59,10 @@
       "published": "Published",
       "sold": "Sold",
       "draft": "Draft"
+    },
+    "publicStatuses": {
+      "published": "Available",
+      "sold": "Sold"
     }
   },
   "areaUnits": {
