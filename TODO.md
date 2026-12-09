@@ -4,14 +4,9 @@ Open items from the code audit on 2026-10-03 and the security review on 2026-10-
 
 ## In progress
 
-- [ ] **Roll out sold listings (added 2026-12-09).** Sold listings now stay in the public listing with a Sold ribbon, after the ones for sale, and keep their own page. Until both steps are done, visitors can't see sold listings anywhere, initial list or filters.
-  1. ~~Apply `supabase/migrations/20261209120000_show_sold_listings.sql`, then `npm run db:snapshot`.~~ Done 2026-12-09. Migration history is in sync (29 of 29), and the regenerated snapshot differs from the old one only by the new policy. The snapshot script needs `pg_dump` 17+ on PATH (`/opt/homebrew/opt/libpq/bin`); without it, it fails without writing.
-  2. Push the site so Netlify deploys it. The live code asks only for published listings, so until then the live listing page and sold listings' pages show nothing.
-  3. Check: mark a listing Sold in the admin; it shows after the listings for sale, with the ribbon, at /properties and in filtered results; its page loads; it is in /sitemap.xml.
-  - Why the live site emptied on 2026-12-09 (around 16:05; the public API showed 10 listings at 13:55): after the migration the API shows 20 public listings, and every one of them is marked Sold, including the 10 that were for sale that morning. None is for sale. If that wasn't intended, switch them back to Published in the admin.
-- [ ] **Netlify deploys are paused until 1 November 2026.** The free plan gives 300 credits a month and each production deploy costs 15, so 20 deploys a month. October's were used up on 2026-10-08. The site stays online on separate operational credits (29.6 of 30 left that day; traffic had used under 3 all month). Until then no site change goes live, including the enforced CSP and the Turnstile site key. Supabase changes (migrations, edge functions, secrets) are unaffected.
-  - Since 2026-10-08, `netlify.toml` skips the build when a push changes only docs, the TODO or `supabase/`. Still batch site changes into as few pushes as possible.
-  - In November, push once and check that the deploy publishes.
+- [x] **Sold listings are live (2026-12-09).** Sold listings stay in the public listing after the ones for sale, with a Sold ribbon, keep their own page and stay in the sitemap. The home page shows them in a Sold Properties section right below Featured, and Featured says new listings are coming when nothing is for sale. Checked live: /properties, a sold listing's page, the sitemap (20 listings) and no CSP errors.
+  - Why the live site emptied that day (around 16:05): all 20 listings had been marked Sold while the live code still showed only published ones. Since then one listing was switched back to Published.
+- [x] **Netlify deploys resumed 2026-12-09.** The first push in December (0e38f7d) was cancelled as "no content change": with the build cache expired, Netlify compares a commit with itself, and the old `ignore` rule skipped it. Fixed in 3f7c374, which always builds in that case. That deploy also published 2251f56, so the enforced CSP is live. The free plan still gives 300 credits a month at 15 per production deploy, so keep batching site changes. A push that changes only docs, the TODO or `supabase/` is skipped and costs nothing.
 - [ ] **Email an alert for every new lead.** `supabase/functions/submit-lead` only logs each enquiry until Resend is set up, so new leads appear only in the admin dashboard. Decided 2026-10-07: send the alerts through Resend's free plan. Waiting on the Resend account. Then set the `RESEND_API_KEY`, `FROM_EMAIL` and `ADMIN_EMAIL` secrets; as of 2026-10-08 none of them is set.
 
 ## Housekeeping
@@ -27,7 +22,7 @@ Open items from the code audit on 2026-10-03 and the security review on 2026-10-
   3. ~~`supabase db push` (`20261008150000_leads_only_through_submit_lead.sql`), then `npm run db:snapshot`.~~ Done 2026-10-08. A direct insert with the public key is now refused.
   4. ~~`supabase functions delete lead-notification`.~~ Done 2026-10-08.
   5. In Cloudflare, add a Turnstile widget for `morgandevelopers.com`. Set `VITE_TURNSTILE_SITE_KEY` in Netlify's environment and redeploy.
-  6. Only then set the secret: `supabase secrets set TURNSTILE_SECRET_KEY=...`. Once it's set, enquiries without a valid token are refused. Don't set it while Netlify deploys are paused: without the site key deployed, the form sends no token and every enquiry would be refused.
+  6. Only then set the secret: `supabase secrets set TURNSTILE_SECRET_KEY=...`. Once it's set, enquiries without a valid token are refused. Don't set it before the site key is live: without it, the form sends no token and every enquiry would be refused. As of 2026-12-09 the live enquiry form shows no Turnstile widget, so the site key isn't deployed yet.
   7. ~~Add Cloudflare Turnstile to the privacy policy (`src/lib/privacy-policy.ts`).~~ Done 2026-10-08, along with Resend.
 - [ ] **Send one test lead after Resend is set up** and confirm exactly one email arrives.
 - [ ] **Review the Supabase Auth settings** (dashboard → Authentication). The CLI can't read them, so they weren't part of the review.

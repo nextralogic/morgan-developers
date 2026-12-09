@@ -5,6 +5,7 @@ import {
   injectPageContent,
   LISTING_PAGE_SIZE,
   listingCardImage,
+  renderHomeContent,
   renderListingIndexContent,
   renderPropertyContent,
   type ListingSummary,
@@ -95,6 +96,19 @@ describe("page content for crawlers", () => {
     const soldOnly = renderListingIndexContent([listing(1003, null, "sold")], 1);
     expect(soldOnly).toContain("Land 1003</a> – Sold");
     expect(soldOnly).not.toContain("No properties are listed");
+  });
+
+  it("lists the home page's sold properties under their own heading, after the ones for sale", () => {
+    const html = renderHomeContent([listing(1001)], [listing(1002, null, "sold")]);
+    expect(html.indexOf("<h2>Latest properties</h2>")).toBeLessThan(html.indexOf("<h2>Sold properties</h2>"));
+    expect(html.indexOf("Land 1001</a>")).toBeLessThan(html.indexOf("<h2>Sold properties</h2>"));
+    expect(html).toContain('<a href="/properties/land-1002-1002">Land 1002</a> – Sold · NPR 50 Lakh');
+
+    // Nothing for sale: the sold section still shows, and no empty heading is left behind.
+    const soldOnly = renderHomeContent([], [listing(1003, null, "sold")]);
+    expect(soldOnly).not.toContain("Latest properties");
+    expect(soldOnly).toContain("<h2>Sold properties</h2>");
+    expect(renderHomeContent([listing(1001)], [])).not.toContain("Sold properties");
   });
 
   it("says a sold listing has been sold", () => {

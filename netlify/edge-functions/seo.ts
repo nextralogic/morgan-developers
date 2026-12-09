@@ -21,7 +21,13 @@ import { buildLandConversionMeta, findConversionPair } from "../../src/lib/land-
 import { propertyDataKey } from "../../src/lib/initial-data.ts";
 import { buildLandAreaCalculatorMeta } from "../../src/lib/land-area.ts";
 import { buildPrivacyPolicyMeta } from "../../src/lib/privacy-policy.ts";
-import { isPublicListingStatus, listingOrderParam, PUBLIC_LISTING_FILTER } from "../../src/lib/public-listings.ts";
+import {
+  HOME_SECTION_SIZE,
+  isPublicListingStatus,
+  listingOrderParam,
+  PUBLIC_LISTING_FILTER,
+  type PublicListingStatus,
+} from "../../src/lib/public-listings.ts";
 import {
   injectInitialData,
   injectPageContent,
@@ -132,11 +138,11 @@ function notFound(gone = false): RouteResult {
   };
 }
 
-/** The newest listings for sale, as the home page's featured section shows them. */
-async function fetchLatestForSale(limit: number): Promise<ListingSummary[] | null> {
+/** The newest listings with one status, as a home page section shows them (Featured, then Sold Properties). */
+async function fetchHomeSection(status: PublicListingStatus): Promise<ListingSummary[] | null> {
   const result = await supabaseRest<ListingSummary[]>(
-    `properties?select=${LISTING_SUMMARY_SELECT}&status=eq.published&is_deleted=eq.false` +
-      `&order=created_at.desc&limit=${limit}`
+    `properties?select=${LISTING_SUMMARY_SELECT}&status=eq.${status}&is_deleted=eq.false` +
+      `&order=created_at.desc,property_public_id.desc&limit=${HOME_SECTION_SIZE}`
   );
   return result?.data ?? null;
 }
@@ -216,8 +222,8 @@ async function resolveRoute(url: URL, siteUrl: string): Promise<RouteResult | nu
   const path = url.pathname;
 
   if (path === "/" || path === "/index.html") {
-    const latest = await fetchLatestForSale(6);
-    return { meta: buildHomeMeta(siteUrl), content: renderHomeContent(latest ?? []) };
+    const [latest, sold] = await Promise.all([fetchHomeSection("published"), fetchHomeSection("sold")]);
+    return { meta: buildHomeMeta(siteUrl), content: renderHomeContent(latest ?? [], sold ?? []) };
   }
   if (path === "/properties" || path === "/properties/") return resolveListingIndex(url, siteUrl);
   if (path === LAND_CONVERTER_PATH || path === `${LAND_CONVERTER_PATH}/`) {

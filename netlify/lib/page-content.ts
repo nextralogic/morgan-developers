@@ -126,13 +126,15 @@ function paragraphs(text: string): string {
     .join("");
 }
 
-export function renderHomeContent(latest: ListingSummary[]): string {
+/** The home page's sections in order: the newest listings for sale, then the newest sold ones. */
+export function renderHomeContent(latest: ListingSummary[], sold: ListingSummary[] = []): string {
   return [
     SITE_NAV,
     "<main>",
     "<h1>Land, Houses &amp; Apartments for Sale across Nepal</h1>",
     "<p>Premium apartments, houses, and land - curated for discerning buyers across Kathmandu Valley and beyond.</p>",
     latest.length > 0 ? `<h2>Latest properties</h2>${renderListingList(latest)}` : "",
+    sold.length > 0 ? `<h2>Sold properties</h2>${renderListingList(sold)}` : "",
     '<p><a href="/properties">Browse all property for sale</a></p>',
     "</main>",
   ].join("");

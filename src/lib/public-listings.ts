@@ -74,3 +74,9 @@ export function listingOrderParam(sort?: string | null): string {
 
 /** PostgREST filter for listings visitors can see. */
 export const PUBLIC_LISTING_FILTER = `status=in.(${PUBLIC_LISTING_STATUSES.join(",")})&is_deleted=eq.false`;
+
+/**
+ * How many listings each home page section shows: Featured (for sale) and,
+ * below it, Sold Properties. Each is newest first, with the public id breaking ties.
+ */
+export const HOME_SECTION_SIZE = 6;

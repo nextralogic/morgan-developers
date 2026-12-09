@@ -28,7 +28,18 @@
   "featured": {
     "eyebrow": "Featured",
     "title": "Featured Properties",
-    "description": "Handpicked listings from the most sought-after locations."
+    "description": "Handpicked listings from the most sought-after locations.",
+    "emptyTitle": "New properties coming soon",
+    "empty": "We're preparing new listings. Check back soon.",
+    "emptyWithSold": "Our latest properties have all found buyers. New listings are added regularly, so check back soon.",
+    "emptyCta": "See what we've sold"
+  },
+  "sold": {
+    "eyebrow": "Our track record",
+    "title": "Sold Properties",
+    "description": "Homes and land we have sold for our clients across Nepal.",
+    "countLabel_one": "property sold",
+    "countLabel_other": "properties sold"
   },
   "popular": {
     "eyebrow": "Popular",
