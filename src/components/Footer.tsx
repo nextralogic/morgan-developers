@@ -43,7 +43,6 @@ const Footer = () => {
             <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
               <li>{t("footer.contactItems.location")}</li>
               <li>{t("footer.contactItems.email")}</li>
-              <li>{t("footer.contactItems.phone")}</li>
             </ul>
           </div>
         </div>

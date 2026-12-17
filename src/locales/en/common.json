@@ -34,8 +34,7 @@
     "contact": "Contact",
     "contactItems": {
       "location": "Kathmandu, Nepal",
-      "email": "info@morgandevelopers.com",
-      "phone": "+977-1-XXXXXXX"
+      "email": "info@morgandevelopers.com"
     },
     "copyright": "© {{year}} Morgan Developers. All rights reserved.",
     "privacy": "Privacy Policy"
